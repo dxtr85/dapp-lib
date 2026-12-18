@@ -7170,7 +7170,40 @@ async fn custom_response_task(
                             LibResponse::SwarmSynced(swarm_id),
                         ))
                         .await;
-                    // return;
+                    let first_pages = load_first_pages_from_disk(&s_storage).await;
+                    let until = if let Some(next) = app_data.next_c_id() {
+                        next
+                    } else {
+                        u16::MAX
+                    };
+                    for curr_cid in 0..until {
+                        if let Ok((local_dtype, local_hash)) = app_data.content_root_hash(curr_cid)
+                        {
+                            eprintln!("lcfd 11, fpages len: {:?}", first_pages.keys());
+                            if let Some(content) = load_content_from_disk(
+                                s_storage.clone(),
+                                curr_cid,
+                                local_dtype,
+                                local_hash,
+                                true,
+                                (0, 64),
+                                &first_pages,
+                            )
+                            .await
+                            {
+                                let _res = app_data.update(curr_cid, content);
+                                eprintln!(
+                                    "Load CID-{} from disk ok: {}",
+                                    // swarm_id,
+                                    curr_cid,
+                                    _res.is_ok(),
+                                    // main_page.len()
+                                );
+                            }
+                        } else {
+                            eprintln!("TODO: implement rainy day scenario");
+                        }
+                    }
                 } else {
                     // We request Datastore
                     let _ = to_gnome_sender
